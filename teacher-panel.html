@@ -63,6 +63,25 @@ dialog{background:#0a1530;color:var(--ink);border:1px solid var(--line);border-r
 </main></div>
 <dialog id="cmd"><input id="cmdq" placeholder="جست‌وجوی عملیات و ابزار…" autocomplete="off"><div id="cmdl"></div></dialog>
 <script id="manager-offline-v1">(()=>{const norm=x=>String(x).trim().replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632),key='pa.offline.manager.v1',initial={s:'e727badf68fcfab748024dcf8a2091de',h:'e861b97eebf9b229eba0e894f148ea39bc1433ec97fed8ca0b29b0ad72a49c60'},hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');let memory;async function derive(p,s){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(norm(p)),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:210000,hash:'SHA-256'},k,256))}window.OfflineMgr={async verify(p){let a;try{a=JSON.parse(localStorage.getItem(key))}catch{}a=a||memory||initial;return (await derive(p,a.s))===a.h},async remember(p){const s=hex(crypto.getRandomValues(new Uint8Array(16))),a={s,h:await derive(p,s)};memory=a;try{localStorage.setItem(key,JSON.stringify(a))}catch{}}};if(location.protocol==='https:'&&'serviceWorker' in navigator){window.addEventListener('load',async()=>{try{await navigator.serviceWorker.register('./manager-offline-sw.js');const r=await navigator.serviceWorker.ready;r.active?.postMessage({save:true})}catch{}})}})();</script>
+<script id="pa-toast">/* PaToast: هشدار کوچک بالای صفحه برای پیام تازه («پیام جدید از طرف …») */
+(function(){'use strict';if(window.PaToast)return;var box=null;
+function mk(){if(box&&box.isConnected)return box;if(!document.body)return null;box=document.createElement('div');box.id='pa-toast-box';box.setAttribute('dir','rtl');box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+box.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:2147483646;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(92vw,420px);pointer-events:none;font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif';document.body.appendChild(box);return box}
+function trim(s,n){s=String(s==null?'':s).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s}
+var T={show:function(from,sub,go,label){var b=mk();if(!b)return;while(b.children.length>=3)b.removeChild(b.firstChild);
+var d=document.createElement('div');d.style.cssText='pointer-events:auto;cursor:pointer;width:100%;box-sizing:border-box;background:#12283d;color:#fff;border-radius:14px;border-inline-start:5px solid #e5ae4d;padding:9px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:13.5px;line-height:1.7;display:flex;align-items:flex-start;gap:10px;opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .25s';
+var c=document.createElement('div');c.style.cssText='flex:1;min-width:0';var a=document.createElement('b');a.style.display='block';a.textContent='📩 '+(label||'پیام جدید از طرف')+' '+trim(from,40);c.appendChild(a);
+if(sub){var s=document.createElement('span');s.style.cssText='display:block;opacity:.85;font-size:12.5px;overflow-wrap:anywhere';s.textContent=trim(sub,80);c.appendChild(s)}
+var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','بستن هشدار');x.textContent='×';x.style.cssText='all:unset;cursor:pointer;font-size:20px;line-height:1;padding:0 4px;opacity:.8';
+d.appendChild(c);d.appendChild(x);b.appendChild(d);var gone=false,tm;function kill(){if(gone)return;gone=true;clearTimeout(tm);d.style.opacity='0';setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},300)}
+x.onclick=function(e){e.stopPropagation();kill()};d.onclick=function(){try{go&&go()}catch(e){}kill()};
+requestAnimationFrame(function(){d.style.opacity='1';d.style.transform='none'});tm=setTimeout(kill,9000)},
+/* پیام‌های تازه‌تر از آخرین نشانه؛ بار اول فقط نشانه ثبت می‌شود تا پیام‌های قدیمی هشدار ندهند */
+fresh:function(key,items,time,ok){var raw=null;try{raw=localStorage.getItem(key)}catch(e){}var mk0=raw==null?null:+raw,mx=mk0||0,out=[];
+(items||[]).forEach(function(x){var t=time(x)||0;if(t>mx)mx=t;if(mk0!=null&&t>mk0&&(!ok||ok(x)))out.push(x)});try{localStorage.setItem(key,String(mx))}catch(e){}
+out.sort(function(p,q){return time(p)-time(q)});return out}};
+window.PaToast=T})();
+</script>
 <script id="pa-comms-core">/* PaComms: کلاینت مشترک لایهٔ ارتباط (public.comms_v1) */
 (function(){'use strict';if(window.PaComms)return;
 var SB=(window.PA_SB&&window.PA_SB.url)||'https://zqhsdqbyzcegelcvwpno.supabase.co',KEY=(window.PA_SB&&window.PA_SB.key)||'sb_publishable_bz1N9Vex7kHmZ3qTatLeaQ_HW4nLZUg',QK='pa.comms.q.v1';
@@ -169,8 +188,11 @@ async function askCall(op,b){const id=C.id();if(!id)throw Error('ورود لاز
  if(!r.ok){const m=j&&j.message;throw Error(m&&/[آ-ی]/.test(m)?m:(r.status===404?'ربات روی سرور نصب نیست (فایل 07-askbot.sql).':'درخواست انجام نشد (کد '+r.status+').'))}
  return j}
 function askBadge(n){const b=$('askTab');if(b)b.textContent='سؤال‌های دانشجویان'+(n?' ('+fa(n)+')':'')}
+function notifyAsk(){if(!window.PaToast)return;var f=PaToast.fresh('pa.toast.ask.teacher',asks,function(x){return Date.parse(x.at)||0},function(x){return !x.reply});
+if(!f.length||(!$('tAsk').hidden&&document.visibilityState==='visible'))return;
+f.slice(-3).forEach(function(q){PaToast.show('دانشجو'+(q.student?' ('+q.student+')':''),q.question,function(){tab('ask');loadAsk()})})}
 async function loadAsk(quiet){if(mode==='local'||!C.id()){if(!quiet)$('asklist').textContent='دریافت سؤال‌ها به اینترنت و ورود آنلاین نیاز دارد.';return}
- try{const r=await askCall('ask_inbox',{status:$('askf').value})||{};asks=Array.isArray(r.items)?r.items:[];askBadge(+r.open||0);drawAsk()}catch(e){if(!quiet)msg(e.message)}}
+ try{const r=await askCall('ask_inbox',{status:$('askf').value})||{};asks=Array.isArray(r.items)?r.items:[];askBadge(+r.open||0);drawAsk();try{notifyAsk()}catch(e){}}catch(e){if(!quiet)msg(e.message)}}
 function drawAsk(){const L=$('asklist');if(L.querySelector('textarea:focus'))return;const keep={};L.querySelectorAll('textarea').forEach(t=>{if(t.value)keep[t.dataset.id]=t.value});L.replaceChildren();
  if(!asks.length){L.textContent='سؤالی نیست.';return}
  for(const q of asks){const a=document.createElement('article');a.className='it'+(q.reply?'':'');
@@ -183,4 +205,25 @@ function drawAsk(){const L=$('asklist');if(L.querySelector('textarea:focus'))ret
 $('askf').onchange=()=>void loadAsk();$('askref').onclick=()=>void loadAsk();
 setInterval(()=>{if(!document.hidden&&C.id()&&mode!=='local')void loadAsk(true)},30000);
 $('go1').onclick=()=>nw('question');$('go2').onclick=()=>$('tRes').scrollIntoView({behavior:'smooth'});
-</script></html>
+</script></html><script id="gate-home">(function(){if(window.__gd)return;window.__gd=1;try{if(top!==self)return}catch(e){return}
+/* دکمهٔ «درگاه»: وسط پایین صفحه. بقیهٔ دکمه‌های شناور (پیام، بازگشت) در ستون سمت چپ می‌مانند. */
+var ORD={paMsgBtn:0,'pa-back-btn':1};
+var dock=null,home=null;
+/* اگر صفحه با عرض ۱۲۰۰ (نمای دسکتاپ) روی گوشی نمایش داده شود، اندازهٔ دکمه را به نسبت واقعی جبران می‌کنیم؛ وگرنه ضریب ۱ */
+function K(){try{var cw=document.documentElement.clientWidth||innerWidth||0,sw=Math.min(screen.width||cw,screen.height||cw);if(matchMedia('(orientation:landscape)').matches)sw=Math.max(screen.width||cw,screen.height||cw);var k=sw?cw/sw:1;return k>1.15?Math.min(4,k):1}catch(e){return 1}}
+function bot(){var nb=document.querySelector('nav.bot');return nb&&nb.offsetHeight?'calc('+(nb.offsetHeight+10)+'px + env(safe-area-inset-bottom,0px))':'calc(14px + env(safe-area-inset-bottom,0px))'}
+function mk(){if(!document.body)return;
+if(!dock){dock=document.createElement('div');dock.id='pa-dock';
+dock.style.cssText='position:fixed;left:12px;bottom:14px;z-index:2147483646;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;direction:rtl';
+document.body.appendChild(dock)}
+if(!home){home=document.createElement('a');home.id='gate-home-btn';home.href='index.html?home=1';home.setAttribute('aria-label','بازگشت به درگاه');home.textContent='\uD83C\uDFE0 درگاه';
+home.style.cssText='position:fixed;left:50%;bottom:14px;z-index:2147483646;transform:translateX(-50%);transform-origin:center bottom;padding:9px 14px;border-radius:999px;background:linear-gradient(135deg,#5b8cff,#9a7bff);color:#fff;font:700 13px/1.4 Tahoma,system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(60,80,200,.4);white-space:nowrap';
+home.addEventListener('click',function(){try{sessionStorage.setItem('gate_skip','1')}catch(x){}});
+document.body.appendChild(home)}}
+function adopt(el){var P=[['position','static'],['left','auto'],['right','auto'],['top','auto'],['bottom','auto'],['margin','0'],['z-index','auto'],['pointer-events','auto'],['white-space','nowrap'],['font-size','13px'],['line-height','1.4'],['padding','9px 14px'],['width','auto'],['height','auto'],['max-width','none']];
+P.forEach(function(p){el.style.setProperty(p[0],p[1],'important')});el.style.setProperty('order',String(ORD[el.id]),'important')}
+function scan(){mk();if(!dock||!home)return;
+var b=bot();dock.style.bottom=b;home.style.bottom=b;home.style.transform='translateX(-50%) scale('+K()+')';
+Object.keys(ORD).forEach(function(id){var el=document.getElementById(id);if(el&&el.parentNode!==dock){dock.appendChild(el);adopt(el)}})}
+function start(){scan();try{new MutationObserver(scan).observe(document.body,{childList:true})}catch(e){}addEventListener('resize',scan);var n=0,t=setInterval(function(){scan();if(++n>20)clearInterval(t)},1000)}
+if(document.body)start();else addEventListener('DOMContentLoaded',start)})();</script>

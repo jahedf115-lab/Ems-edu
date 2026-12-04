@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انتقال گروهی دانشجوها | مانا</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mu:#667085;--pr:#0f766e;--bd:#d6dde5;--er:#b42318;--ok:#067647}
+@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--tx:#e8edf2;--mu:#98a4b3;--pr:#2dd4bf;--bd:#2c3947;--er:#f97066;--ok:#47cd89}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,sans-serif;padding:16px;display:flex;justify-content:center}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;width:100%;max-width:560px}
+h1{font-size:19px;margin:0 0 6px}p{color:var(--mu);font-size:13px;line-height:1.9;margin:0 0 10px}
+input,textarea{width:100%;padding:11px;margin:6px 0;border:1px solid var(--bd);border-radius:9px;background:transparent;color:var(--tx);font:inherit}
+textarea{min-height:170px;direction:ltr;font-family:monospace;font-size:12px}
+button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:var(--pr);color:#fff;font:inherit;font-weight:bold}
+button:disabled{opacity:.6}.hide{display:none}
+#msg{margin-top:12px;font-size:13px;line-height:1.9;white-space:pre-line}
+.tw{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;font-size:12px;width:100%}td,th{border:1px solid var(--bd);padding:5px 7px;white-space:nowrap}
+.ok{color:var(--ok)}.bad{color:var(--er)}
+</style></head><body><div class="card">
+<h1>انتقال گروهی دانشجوهای قبلی</h1>
+
+<section id="a">
+<p>ابتدا با حساب ادمین توسعه وارد شوید.</p>
+<input id="id" placeholder="کد ملی یا موبایل ادمین" inputmode="numeric">
+<input id="pw" type="password" placeholder="رمز عبور">
+<button id="go">ورود</button>
+</section>
+
+<section id="b" class="hide">
+<p>هر خط یک دانشجو، با این ترتیب ستون‌ها (از Excel هم می‌توانید مستقیم کپی کنید):<br><b>نام و نام‌خانوادگی ، کد ملی ، موبایل ، رشته ، ورودی ، محل</b></p>
+<textarea id="data" placeholder="علی رضایی	0123456789	09121234567	پرستاری	1403	دانشکده پرستاری بجنورد"></textarea>
+<input type="file" id="file" accept=".csv,.txt">
+<button id="run">شروع انتقال</button>
+<div id="msg"></div>
+<div class="tw"><table id="tb" class="hide"></table></div>
+<button id="dl" class="hide">دانلود فهرست رمزها (CSV)</button>
+</section>
+</div>
+<script>
+const CFG={url:"https://zqhsdqbyzcegelcvwpno.supabase.co",key:"sb_publishable_bz1N9Vex7kHmZ3qTatLeaQ_HW4nLZUg"};
+const $=i=>document.getElementById(i);let tok=null,all=[];
+const api=(a,b,t)=>fetch(CFG.url+"/functions/v1/mana-api",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.key,Authorization:"Bearer "+(t||CFG.key)},body:JSON.stringify({action:a,...b})}).then(r=>r.json());
+const fa=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+$("go").onclick=async()=>{const r=await api("login",{identifier:$("id").value,password:$("pw").value});
+ if(!r.ok)return $("a").insertAdjacentHTML("beforeend",'<p class="bad">'+r.error+'</p>');
+ tok=r.session.access_token;$("a").classList.add("hide");$("b").classList.remove("hide");};
+$("file").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>$("data").value=t);};
+function parse(){return $("data").value.split(/\r?\n/).map(l=>l.split(/\t|,|،|;/).map(x=>x.trim())).filter(c=>c.length>=6&&/^\d{10}$/.test(fa(c[1])))
+ .map(c=>({full_name:c[0],national_id:c[1],phone:c[2],major:c[3],intake:c[4],location:c[5]}));}
+$("run").onclick=async()=>{
+ const rows=parse();if(!rows.length)return $("msg").textContent="هیچ ردیف معتبری پیدا نشد. ترتیب ستون‌ها را چک کنید.";
+ $("run").disabled=true;all=[];
+ for(let i=0;i<rows.length;i+=20){
+  $("msg").textContent=`در حال انتقال… ${Math.min(i+20,rows.length)} از ${rows.length}`;
+  const r=await api("import_users",{rows:rows.slice(i,i+20)},tok);
+  if(!r.ok){$("msg").textContent="خطا: "+r.error;$("run").disabled=false;return;}
+  all.push(...r.results);
+ }
+ const ok=all.filter(x=>x.result==="ok").length;
+ $("msg").textContent=`تمام شد: ${ok} موفق، ${all.length-ok} ناموفق.\nفهرست رمزها را همین حالا دانلود کنید؛ بعداً قابل نمایش نیست.`;
+ $("tb").innerHTML="<tr><th>نام</th><th>کد ملی</th><th>نتیجه</th><th>رمز</th></tr>"+all.map(x=>`<tr><td>${x.full_name}</td><td>${x.national_id}</td><td class="${x.result==="ok"?"ok":"bad"}">${x.result==="ok"?"موفق":x.result}</td><td>${x.password||""}</td></tr>`).join("");
+ $("tb").classList.remove("hide");$("dl").classList.remove("hide");$("run").disabled=false;};
+$("dl").onclick=()=>{const c="\ufeffنام,کد ملی,موبایل,نتیجه,رمز\n"+all.map(x=>[x.full_name,x.national_id,x.phone,x.result,x.password||""].join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv"}));a.download="mana-passwords.csv";a.click();};
+</script></body></html>
